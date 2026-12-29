@@ -102,9 +102,9 @@ final class InputManager {
 
     private static let memoryDirectoryURL = (try? FileManager.default.url(for: .libraryDirectory, in: .userDomainMask, appropriateFor: nil, create: false)) ?? sharedContainerURL
     private static let sharedContainerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedStore.appGroupKey)!
-    private static let zenzSmallWeightURL = Bundle.main.bundleURL.appendingPathComponent("zenz-v3.2-small-gguf/ggml-model-Q5_K_M.gguf", isDirectory: false)
-    private static let zenzXsmallWeightURL = Bundle.main.bundleURL.appendingPathComponent("zenz-v3.2-xsmall-gguf/ggml-model-Q5_K_M.gguf", isDirectory: false)
-
+    // 試作: zenz-v3.5-xsmall (Q8_0) のみを同梱し、ZenzInferバックエンドで推論する
+    private static let zenzV35XsmallWeightURL = Bundle.main.bundleURL.appendingPathComponent("zenz-v3.5-xsmall-gguf/ggml-model-Q8_0.gguf", isDirectory: false)
+    
     @MainActor private func getConvertRequestOptions(inputStylePreference: InputStyle? = nil) -> ConvertRequestOptions {
         let requireJapanesePrediction: Bool
         let requireEnglishPrediction: Bool
@@ -135,16 +135,19 @@ final class InputManager {
         @KeyboardSetting(.zenzaiEnable) var zenzaiToggle
         if zenzaiToggle {
             @KeyboardSetting(.zenzaiEffort) var effort
-            let (inferenceLimit, weightURL): (Int, URL) = switch effort {
-            case .high: (3, Self.zenzSmallWeightURL)
-            case .medium: (1, Self.zenzSmallWeightURL)
-            case .low: (2, Self.zenzXsmallWeightURL)
+            // v3.5はxsmallのみ提供されているため、effortは推論上限だけで区別する
+            let inferenceLimit: Int = switch effort {
+            case .high: 3
+            case .medium: 1
+            case .low: 2
             }
+            let surroundingText = self.getSurroundingText()
             zenzaiMode = .on(
-                weight: weightURL,
+                weight: Self.zenzV35XsmallWeightURL,
                 inferenceLimit: inferenceLimit,
                 personalizationMode: nil,
-                versionDependentMode: .v3(.init(leftSideContext: self.getSurroundingText().leftText, maxLeftSideContextLength: 20))
+                versionDependentMode: .v3(.init(leftSideContext: surroundingText.leftText, rightSideContext: surroundingText.rightText, maxLeftSideContextLength: 20, maxRightSideContextLength: 20)),
+                backend: .zenzInfer
             )
         } else {
             zenzaiMode = .off
