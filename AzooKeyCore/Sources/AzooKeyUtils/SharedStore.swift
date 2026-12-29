@@ -13,7 +13,17 @@ import SwiftUtils
 public enum SharedStore {
     @MainActor public static let userDefaults = UserDefaults(suiteName: Self.appGroupKey)!
     public static let bundleName = "DevEn3.azooKey.keyboard"
-    public static let appGroupKey = "group.com.azooKey.keyboard"
+    public static let appGroupKey: String = {
+        // サイドロード時、署名ツール (AltStore/SideStore/BariStore等) はApp Groupを
+        // Team ID付きの名前に書き換え、Info.plistのALTAppGroupsに記録する。
+        // 固定名のままだと書き換え後のグループと一致せず、共有コンテナが取得できないため、
+        // ALTAppGroupsがあればそちらを優先する (通常のビルドでは存在しないので従来通り)。
+        if let groups = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String],
+        let group = groups.first {
+            return group
+        }
+        return "group.com.azooKey.keyboard"
+    }()        
 
     private static var appVersionString: String? {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
