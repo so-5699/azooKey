@@ -81,3 +81,4 @@ jobs:
           name: azooKey-zenzinfer-v35-unsigned-ipa
           path: azooKey-zenzinfer-v35-unsigned.ipa
           if-no-files-found: error
+# pushトリガー用の軽微な変更
