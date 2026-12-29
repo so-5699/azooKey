@@ -1,0 +1,83 @@
+name: Unsigned IPA (ZenzInfer v3.5 prototype)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/zenzinfer-v35]
+
+jobs:
+  build-unsigned-ipa:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - name: Checkout (with submodules & LFS)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          lfs: true
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: "26.3"
+
+      - name: Download v3.5 model from Hugging Face
+        run: |
+          mkdir -p zenz-v3.5-xsmall-gguf
+          curl -fL -o zenz-v3.5-xsmall-gguf/ggml-model-Q8_0.gguf \
+            "https://huggingface.co/Miwa-Keita/zenz-v3.5-xsmall-gguf/resolve/main/ggml-model-Q8_0.gguf"
+          ls -lh zenz-v3.5-xsmall-gguf/ggml-model-Q8_0.gguf
+
+      - name: Verify v3.5 model is a real GGUF (not an LFS pointer)
+        run: |
+          f="zenz-v3.5-xsmall-gguf/ggml-model-Q8_0.gguf"
+          test -f "$f"
+          head -c 4 "$f" | grep -q "GGUF"
+          ls -lh "$f"
+
+      - name: Init AZKKC dictionary submodule inside SwiftPM checkout
+        run: |
+          xcodebuild -project azooKey.xcodeproj -scheme MainApp \
+            -resolvePackageDependencies -derivedDataPath build/DerivedData || true
+          found=0
+          while IFS= read -r d; do
+            if [ -f "$d/.git" ] || [ -d "$d/.git" ]; then
+              if grep -q "AzooKeyKanaKanjiConverter" "$d/Package.swift" 2>/dev/null; then
+                echo "AZKKC checkout: $d"
+                git -C "$d" submodule update --init --recursive
+                ls "$d/Sources/KanaKanjiConverterModuleWithDefaultDictionary/azooKey_dictionary_storage/Dictionary" | head
+                found=1
+              fi
+            fi
+          done < <(find build/DerivedData -maxdepth 6 -type d -name "AzooKeyKanaKanjiConverter*" 2>/dev/null)
+          if [ "$found" = "0" ]; then
+            echo "::warning::AZKKC checkout not found under DerivedData; dictionary state unverified"
+          fi
+
+      - name: Build (unsigned)
+        run: |
+          xcodebuild build -project azooKey.xcodeproj \
+            -scheme MainApp \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package unsigned IPA
+        run: |
+          APP="build/DerivedData/Build/Products/Release-iphoneos/azooKey.app"
+          test -d "$APP"
+          test -d "$APP/PlugIns/Keyboard.appex"
+          test -f "$APP/PlugIns/Keyboard.appex/zenz-v3.5-xsmall-gguf/ggml-model-Q8_0.gguf" \
+            || find "$APP" -name "ggml-model-Q8_0.gguf"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry azooKey-zenzinfer-v35-unsigned.ipa Payload
+          ls -lh azooKey-zenzinfer-v35-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: azooKey-zenzinfer-v35-unsigned-ipa
+          path: azooKey-zenzinfer-v35-unsigned.ipa
+          if-no-files-found: error
