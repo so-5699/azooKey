@@ -638,40 +638,6 @@ struct URLImportCustardView: View {
         }
     }
 
-        /// ローカルファイル（ファイルApp経由）の読み込み。
-    /// URLSessionではfile://の読み込みやiCloud上の未ダウンロードファイルの
-    /// 取得ができないため、セキュリティスコープを確保して直接読み取る。
-    func importLocalFile(from url: URL) async {
-        self.downloaderState.processState = .getFile
-        let accessing = url.startAccessingSecurityScopedResource()
-        defer {
-            if accessing {
-                url.stopAccessingSecurityScopedResource()
-            }
-        }
-        do {
-            // iCloud Drive上の未ダウンロードファイルはダウンロードを開始して待つ
-            if let values = try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]),
-               let status = values.ubiquitousItemDownloadingStatus,
-               status != .current {
-                try FileManager.default.startDownloadingUbiquitousItem(at: url)
-                for _ in 0 ..< 60 {
-                    try await Task.sleep(for: .milliseconds(500))
-                    if let values = try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]),
-                       values.ubiquitousItemDownloadingStatus == .current {
-                        break
-                    }
-                }
-            }
-            let data = try Data(contentsOf: url)
-            self.downloaderState.custards = self.downloaderState.process(data: data)
-        } catch {
-            debug("importLocalFile error", error)
-            self.downloaderState.failGetData(error: error)
-        }
-    }
-
-    private func saveCustard(custard: Custard) {
         do {
             try manager.saveCustard(custard: custard, metadata: .init(origin: .imported), updateTabBar: addTabBar)
             self.downloaderState.finish(custard: custard)
