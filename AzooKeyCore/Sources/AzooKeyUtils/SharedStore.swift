@@ -14,16 +14,50 @@ public enum SharedStore {
     @MainActor public static let userDefaults = UserDefaults(suiteName: Self.appGroupKey)!
     public static let bundleName = "DevEn3.azooKey.keyboard"
     public static let appGroupKey: String = {
-        // サイドロード時、署名ツール (AltStore/SideStore/BariStore等) はApp Groupを
-        // Team ID付きの名前に書き換え、Info.plistのALTAppGroupsに記録する。
-        // 固定名のままだと書き換え後のグループと一致せず、共有コンテナが取得できないため、
-        // ALTAppGroupsがあればそちらを優先する (通常のビルドでは存在しないので従来通り)。
-        if let groups = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String],
-        let group = groups.first {
-            return group
+        // サイドロード時、署名ツールはApp GroupをTeam ID付きの名前に書き換える。
+        // 書き換え後の名前の記録方法はツールや署名経路で異なるため、候補を順に挙げ、
+        // 実際に共有コンテナが取得できる名前を採用する。
+        var candidates: [String] = []
+        // 1. Info.plistのALTAppGroups (AltStore系ツールが書き込む)
+        if let groups = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] {
+            candidates.append(contentsOf: groups)
+        }
+        // 2. 内蔵プロビジョニングプロファイルのapplication-groups
+        candidates.append(contentsOf: provisionedAppGroups())
+        // 3. Bundle ID末尾のTeam IDから推定する名前
+        if let bundleID = Bundle.main.bundleIdentifier,
+           let team = bundleID.split(separator: ".").last, team.count == 10 {
+            candidates.append("group.com.azooKey.keyboard.\(team)")
+        }
+        // 4. 従来の名前 (通常のビルドはこちら)
+        candidates.append("group.com.azooKey.keyboard")
+        for candidate in candidates where FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: candidate) != nil {
+            return candidate
         }
         return "group.com.azooKey.keyboard"
-    }()        
+    }()
+
+    /// 内蔵プロビジョニングプロファイル (embedded.mobileprovision) の
+    /// Entitlementsに記載されたApp Groupの一覧を返す。無ければ空。
+    private static func provisionedAppGroups() -> [String] {
+        var appBundleURL = Bundle.main.bundleURL
+        if appBundleURL.pathExtension == "appex" {
+            // 拡張からは本体アプリのバンドルを辿る
+            appBundleURL = appBundleURL.deletingLastPathComponent().deletingLastPathComponent()
+        }
+        let profileURL = appBundleURL.appendingPathComponent("embedded.mobileprovision")
+        guard let data = try? Data(contentsOf: profileURL),
+              let text = String(data: data, encoding: .isoLatin1),
+              let start = text.range(of: "<plist"),
+              let end = text.range(of: "</plist>"),
+              let plistData = String(text[start.lowerBound..<end.upperBound]).data(using: .utf8),
+              let plist = try? PropertyListSerialization.propertyList(from: plistData, format: nil) as? [String: Any],
+              let entitlements = plist["Entitlements"] as? [String: Any],
+              let groups = entitlements["com.apple.security.application-groups"] as? [String] else {
+            return []
+        }
+        return groups
+    }
 
     private static var appVersionString: String? {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
