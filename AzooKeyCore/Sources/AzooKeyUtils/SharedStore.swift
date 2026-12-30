@@ -39,6 +39,8 @@ public enum SharedStore {
 
     /// 内蔵プロビジョニングプロファイル (embedded.mobileprovision) の
     /// Entitlementsに記載されたApp Groupの一覧を返す。無ければ空。
+    /// プロファイル内のplistはXML形式なので、application-groupsの
+    /// <array>内にある<string>を直接抜き出す。
     private static func provisionedAppGroups() -> [String] {
         var appBundleURL = Bundle.main.bundleURL
         if appBundleURL.pathExtension == "appex" {
@@ -48,13 +50,17 @@ public enum SharedStore {
         let profileURL = appBundleURL.appendingPathComponent("embedded.mobileprovision")
         guard let data = try? Data(contentsOf: profileURL),
               let text = String(data: data, encoding: .isoLatin1),
-              let start = text.range(of: "<plist"),
-              let end = text.range(of: "</plist>", range: start.upperBound..<text.endIndex),
-              let plistData = String(text[start.lowerBound..<end.upperBound]).data(using: .utf8),
-              let plist = try? PropertyListSerialization.propertyList(from: plistData, options: [], format: nil) as? [String: Any],
-              let entitlements = plist["Entitlements"] as? [String: Any],
-              let groups = entitlements["com.apple.security.application-groups"] as? [String] else {
+              let keyRange = text.range(of: "com.apple.security.application-groups"),
+              let arrayStart = text.range(of: "<array>", range: keyRange.upperBound..<text.endIndex),
+              let arrayEnd = text.range(of: "</array>", range: arrayStart.upperBound..<text.endIndex) else {
             return []
+        }
+        var groups: [String] = []
+        var rest = text[arrayStart.upperBound..<arrayEnd.lowerBound]
+        while let open = rest.range(of: "<string>"),
+              let close = rest.range(of: "</string>", range: open.upperBound..<rest.endIndex) {
+            groups.append(String(rest[open.upperBound..<close.lowerBound]))
+            rest = rest[close.upperBound...]
         }
         return groups
     }
