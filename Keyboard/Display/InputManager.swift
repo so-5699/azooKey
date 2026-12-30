@@ -138,8 +138,8 @@ final class InputManager {
             // v3.5はxsmallのみ提供されているため、effortは推論上限だけで区別する
             let inferenceLimit: Int = switch effort {
             case .high: 3
-            case .medium: 1
-            case .low: 2
+            case .medium: 2
+            case .low: 1
             }
             let surroundingText = self.getSurroundingText()
             zenzaiMode = .on(
