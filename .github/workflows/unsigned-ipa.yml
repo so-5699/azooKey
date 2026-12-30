@@ -7,7 +7,7 @@ on:
 
 permissions:
   contents: write
-  
+
 jobs:
   build-unsigned-ipa:
     runs-on: macos-15
@@ -86,12 +86,12 @@ jobs:
           if-no-files-found: error
 
       - name: Publish IPA to GitHub Release
-          env:
+        env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      run: |
+        run: |
           TAG="full-ipa-run-${{ github.run_id }}"
           gh release create "$TAG" azooKey-zenzinfer-v35-full-unsigned.ipa \
             --prerelease \
-          --title "本格版 未署名IPA (run ${{ github.run_id }})" \
-          --notes "Unsigned IPA built by the Unsigned IPA workflow. Branch: ${{ github.ref_name }}, commit: ${{ github.sha }}."
-          # pushトリガー用の軽微な変更
+            --title "本格版 未署名IPA (run ${{ github.run_id }})" \
+            --notes "Unsigned IPA built by the Unsigned IPA workflow. Branch: ${{ github.ref_name }}, commit: ${{ github.sha }}."
+# pushトリガー用の軽微な変更
