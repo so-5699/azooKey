@@ -49,9 +49,9 @@ public enum SharedStore {
         guard let data = try? Data(contentsOf: profileURL),
               let text = String(data: data, encoding: .isoLatin1),
               let start = text.range(of: "<plist"),
-              let end = text.range(of: "</plist>"),
+              let end = text.range(of: "</plist>", range: start.upperBound..<text.endIndex),
               let plistData = String(text[start.lowerBound..<end.upperBound]).data(using: .utf8),
-              let plist = try? PropertyListSerialization.propertyList(from: plistData, format: nil) as? [String: Any],
+              let plist = try? PropertyListSerialization.propertyList(from: plistData, options: [], format: nil) as? [String: Any],
               let entitlements = plist["Entitlements"] as? [String: Any],
               let groups = entitlements["com.apple.security.application-groups"] as? [String] else {
             return []
