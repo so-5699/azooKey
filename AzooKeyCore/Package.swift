@@ -44,10 +44,10 @@ let package = Package(
         // MARK: `_: .upToNextMinor(Version)` or `exact: Version` or `revision: Version`.
         // MARK: For develop branch, you can use `revision:` specification.
         // MARK: For main branch, you must use `upToNextMinor` specification.
-        // 試作: ZenzInferバックエンド版AZKKC (フォークの feat/zenzinfer-v35 ブランチ) を使う。
+        // 試作: ZenzInferバックエンド版AZKKC (フォークの feat/zenzinfer-v35-full ブランチ) を使う。
         // フォーク so-5699/AzooKeyKanaKanjiConverter の作成と同ブランチへのpushが前提。
         // このブランチには辞書 v3.1.3-beta.3 (b96b783) が含まれる。
-        .package(url: "https://github.com/so-5699/AzooKeyKanaKanjiConverter", branch: "feat/zenzinfer-v35", traits: ["ZenzaiCPU", "ZenzInfer"]),
+        .package(url: "https://github.com/so-5699/AzooKeyKanaKanjiConverter", branch: "feat/zenzinfer-v35-full", traits: ["ZenzaiCPU", "ZenzInfer"]),
     ],
     targets: [
         .target(
