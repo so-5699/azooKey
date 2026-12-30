@@ -156,6 +156,10 @@ struct ManageCustardView: View {
     @State private var showRecommendedImportDialog = false
     @State private var selectedDocument: Data = Data()
     @State private var addTabBar = true
+    // 一時的な診断用 (カスタムタブJSON読み込みの「何も起こらない」問題の切り分け)。
+    // 原因が特定できたら、このコミットごとrevertして取り除く。
+    @State private var showImportDebugAlert = false
+    @State private var importDebugMessage = ""
     init(manager: Binding<CustardManager>, onFinishEditing: @escaping (String) -> Void) {
         self._manager = manager
         self.onFinishEditing = onFinishEditing
@@ -345,6 +349,14 @@ struct ManageCustardView: View {
                 Text("識別子\(custard.identifier)を持つカスタムタブが既に登録されています。上書きしますか？")
             }
         }
+        .alert("インポート診断", isPresented: $showImportDebugAlert) {
+            Button("コピー") {
+                UIPasteboard.general.string = importDebugMessage
+            }
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(verbatim: importDebugMessage)
+        }
         .alert("このタブを開くタブバーアイテムも削除しますか？", isPresented: $showDeleteAlert) {
             Button("削除する", role: .destructive) {
                 manager.availableTabBars.forEach { tabBarIdentifier in
@@ -420,11 +432,15 @@ struct ManageCustardView: View {
         .fileImporter(isPresented: $showDocumentPicker, allowedContentTypes: ["txt", "custard", "json"].compactMap {UTType(filenameExtension: $0, conformingTo: .text)}) {result in
             switch result {
             case let .success(url):
+                self.resetImportDebug()
+                self.appendImportDebug("step=fileImporter.success\npath=\(url.path)\nisFileURL=\(url.isFileURL)")
                 Task {
                     await self.importLocalFile(from: url)
                 }
             case let .failure(error):
                 debug(error)
+                self.resetImportDebug()
+                self.appendImportDebug("step=fileImporter.failure\n\(Self.importDebugErrorDetails(error))")
                 self.downloaderState.failureData = .invalidData
             }
         }
@@ -453,12 +469,35 @@ struct ManageCustardView: View {
         }
     }
 
+        // MARK: - 一時的なインポート診断 (revert前提)
+
+    private static func importDebugErrorDetails(_ error: any Error) -> String {
+        let nsError = error as NSError
+        return "domain=\(nsError.domain) code=\(nsError.code) description=\(nsError.localizedDescription)"
+    }
+
+    private func resetImportDebug() {
+        self.importDebugMessage = ""
+    }
+
+    /// 診断メッセージに1ステップ分を追記してアラートを出す。
+    /// 連続するステップは同じアラート内に積み上がるので、最後まで辿れる。
+    private func appendImportDebug(_ line: String) {
+        if self.importDebugMessage.isEmpty {
+            self.importDebugMessage = line
+        } else {
+            self.importDebugMessage += "\n" + line
+        }
+        self.showImportDebugAlert = true
+    }
+
         /// ローカルファイル（ファイルApp経由）の読み込み。
     /// URLSessionではfile://の読み込みやiCloud上の未ダウンロードファイルの
     /// 取得ができないため、セキュリティスコープを確保して直接読み取る。
     func importLocalFile(from url: URL) async {
         self.downloaderState.processState = .getFile
         let accessing = url.startAccessingSecurityScopedResource()
+        self.appendImportDebug("step=access\naccessing=\(accessing)")
         defer {
             if accessing {
                 url.stopAccessingSecurityScopedResource()
@@ -469,7 +508,13 @@ struct ManageCustardView: View {
             if let values = try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]),
                let status = values.ubiquitousItemDownloadingStatus,
                status != .current {
-                try FileManager.default.startDownloadingUbiquitousItem(at: url)
+                self.appendImportDebug("step=icloud.start\nstatus=\(status)")
+                do {
+                    try FileManager.default.startDownloadingUbiquitousItem(at: url)
+                } catch {
+                    self.appendImportDebug("step=icloud.error\n\(Self.importDebugErrorDetails(error))")
+                    throw error
+                }
                 for _ in 0 ..< 60 {
                     try await Task.sleep(for: .milliseconds(500))
                     if let values = try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]),
@@ -477,9 +522,23 @@ struct ManageCustardView: View {
                         break
                     }
                 }
+                let finalStatus = (try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]))?.ubiquitousItemDownloadingStatus
+                self.appendImportDebug("step=icloud.done\nstatus=\(String(describing: finalStatus))")
             }
-            let data = try Data(contentsOf: url)
-            self.downloaderState.custards = self.downloaderState.process(data: data)
+            let data: Data
+            do {
+                data = try Data(contentsOf: url)
+            } catch {
+                self.appendImportDebug("step=read\n\(Self.importDebugErrorDetails(error))")
+                throw error
+            }
+            let processed = self.downloaderState.process(data: data)
+            if let processed {
+                self.appendImportDebug("step=decoded\ncount=\(processed.count)\nidentifiers=\(processed.map(\.identifier).joined(separator: ","))")
+            } else {
+                self.appendImportDebug("step=decode\ndata.count=\(data.count)\nreason=process(data:) returned nil (JSON decode failed; failureData=\(String(describing: self.downloaderState.failureData)))")
+            }
+            self.downloaderState.custards = processed
         } catch {
             debug("importLocalFile error", error)
             self.downloaderState.failGetData(error: error)
@@ -498,6 +557,9 @@ struct ManageCustardView: View {
             }
         } catch {
             debug("saveCustard", error)
+            let containerPath = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedStore.appGroupKey)?.path ?? "nil"
+            self.resetImportDebug()
+            self.appendImportDebug("step=save\nappGroupKey=\(SharedStore.appGroupKey)\ncontainerURL=\(containerPath)\n\(Self.importDebugErrorDetails(error))")
         }
     }
 
@@ -555,6 +617,10 @@ struct URLImportCustardView: View {
     @Binding private var manager: CustardManager
     @Binding private var url: URL?
     @State private var addTabBar = true
+    // 一時的な診断用 (カスタムタブJSON読み込みの「何も起こらない」問題の切り分け)。
+    // 原因が特定できたら、このコミットごとrevertして取り除く。
+    @State private var showImportDebugAlert = false
+    @State private var importDebugMessage = ""
 
     init(manager: Binding<CustardManager>, url: Binding<URL?>) {
         self._manager = manager
