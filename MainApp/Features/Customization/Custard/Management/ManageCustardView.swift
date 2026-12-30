@@ -617,11 +617,7 @@ struct URLImportCustardView: View {
     @Binding private var manager: CustardManager
     @Binding private var url: URL?
     @State private var addTabBar = true
-    // 一時的な診断用 (カスタムタブJSON読み込みの「何も起こらない」問題の切り分け)。
-    // 原因が特定できたら、このコミットごとrevertして取り除く。
-    @State private var showImportDebugAlert = false
-    @State private var importDebugMessage = ""
-
+    
     init(manager: Binding<CustardManager>, url: Binding<URL?>) {
         self._manager = manager
         self._url = url
