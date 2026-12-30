@@ -3,7 +3,7 @@ name: Unsigned IPA (ZenzInfer v3.5 prototype)
 on:
   workflow_dispatch:
   push:
-    branches: [feat/zenzinfer-v35]
+    branches: [feat/zenzinfer-v35-full]
 
 jobs:
   build-unsigned-ipa:
