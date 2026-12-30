@@ -638,6 +638,7 @@ struct URLImportCustardView: View {
         }
     }
 
+            private func saveCustard(_ custard: Custard) {
         do {
             try manager.saveCustard(custard: custard, metadata: .init(origin: .imported), updateTabBar: addTabBar)
             self.downloaderState.finish(custard: custard)
