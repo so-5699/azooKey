@@ -420,15 +420,12 @@ struct ManageCustardView: View {
         .fileImporter(isPresented: $showDocumentPicker, allowedContentTypes: ["txt", "custard", "json"].compactMap {UTType(filenameExtension: $0, conformingTo: .text)}) {result in
             switch result {
             case let .success(url):
-                if url.startAccessingSecurityScopedResource() {
-                    Task {
-                        await self.downloadAsync(from: url)
-                    }
-                } else {
-                    debug("error: 不正なURL)")
+                Task {
+                    await self.importLocalFile(from: url)
                 }
             case let .failure(error):
                 debug(error)
+                self.downloaderState.failureData = .invalidData
             }
         }
     }
@@ -452,6 +449,39 @@ struct ManageCustardView: View {
             let (data, _) = try await URLSession.shared.data(from: url)
             self.downloaderState.custards = self.downloaderState.process(data: data)
         } catch {
+            self.downloaderState.failGetData(error: error)
+        }
+    }
+
+        /// ローカルファイル（ファイルApp経由）の読み込み。
+    /// URLSessionではfile://の読み込みやiCloud上の未ダウンロードファイルの
+    /// 取得ができないため、セキュリティスコープを確保して直接読み取る。
+    func importLocalFile(from url: URL) async {
+        self.downloaderState.processState = .getFile
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer {
+            if accessing {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+        do {
+            // iCloud Drive上の未ダウンロードファイルはダウンロードを開始して待つ
+            if let values = try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]),
+               let status = values.ubiquitousItemDownloadingStatus,
+               status != .current {
+                try FileManager.default.startDownloadingUbiquitousItem(at: url)
+                for _ in 0 ..< 60 {
+                    try await Task.sleep(for: .milliseconds(500))
+                    if let values = try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]),
+                       values.ubiquitousItemDownloadingStatus == .current {
+                        break
+                    }
+                }
+            }
+            let data = try Data(contentsOf: url)
+            self.downloaderState.custards = self.downloaderState.process(data: data)
+        } catch {
+            debug("importLocalFile error", error)
             self.downloaderState.failGetData(error: error)
         }
     }
@@ -605,6 +635,39 @@ struct URLImportCustardView: View {
             case let .overlapCustard(custard: custard):
                 Text("識別子\(custard.identifier)を持つカスタムタブが既に登録されています。上書きしますか？")
             }
+        }
+    }
+
+        /// ローカルファイル（ファイルApp経由）の読み込み。
+    /// URLSessionではfile://の読み込みやiCloud上の未ダウンロードファイルの
+    /// 取得ができないため、セキュリティスコープを確保して直接読み取る。
+    func importLocalFile(from url: URL) async {
+        self.downloaderState.processState = .getFile
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer {
+            if accessing {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+        do {
+            // iCloud Drive上の未ダウンロードファイルはダウンロードを開始して待つ
+            if let values = try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]),
+               let status = values.ubiquitousItemDownloadingStatus,
+               status != .current {
+                try FileManager.default.startDownloadingUbiquitousItem(at: url)
+                for _ in 0 ..< 60 {
+                    try await Task.sleep(for: .milliseconds(500))
+                    if let values = try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]),
+                       values.ubiquitousItemDownloadingStatus == .current {
+                        break
+                    }
+                }
+            }
+            let data = try Data(contentsOf: url)
+            self.downloaderState.custards = self.downloaderState.process(data: data)
+        } catch {
+            debug("importLocalFile error", error)
+            self.downloaderState.failGetData(error: error)
         }
     }
 
