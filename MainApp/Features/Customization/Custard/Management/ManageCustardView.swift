@@ -349,14 +349,7 @@ struct ManageCustardView: View {
                 Text("識別子\(custard.identifier)を持つカスタムタブが既に登録されています。上書きしますか？")
             }
         }
-        .alert("インポート診断", isPresented: $showImportDebugAlert) {
-            Button("コピー") {
-                UIPasteboard.general.string = importDebugMessage
-            }
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(verbatim: importDebugMessage)
-        }
+        .modifier(ImportDebugAlertModifier(isPresented: $showImportDebugAlert, message: importDebugMessage))
         .alert("このタブを開くタブバーアイテムも削除しますか？", isPresented: $showDeleteAlert) {
             Button("削除する", role: .destructive) {
                 manager.availableTabBars.forEach { tabBarIdentifier in
@@ -724,6 +717,24 @@ struct URLImportCustardView: View {
             self.downloaderState.custards = self.downloaderState.process(data: data)
         } catch {
             self.downloaderState.failGetData(error: error)
+        }
+    }
+}
+
+// MARK: - 一時的なインポート診断アラート (revert前提)
+
+private struct ImportDebugAlertModifier: ViewModifier {
+    @Binding var isPresented: Bool
+    var message: String
+
+    func body(content: Content) -> some View {
+        content.alert("インポート診断", isPresented: $isPresented) {
+            Button("コピー") {
+                UIPasteboard.general.string = message
+            }
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(verbatim: message)
         }
     }
 }
