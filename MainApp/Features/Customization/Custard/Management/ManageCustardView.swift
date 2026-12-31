@@ -160,6 +160,7 @@ struct ManageCustardView: View {
     // 原因が特定できたら、このコミットごとrevertして取り除く。
     @State private var showImportDebugAlert = false
     @State private var importDebugMessage = ""
+    @State private var rescueDebugText = ""
     init(manager: Binding<CustardManager>, onFinishEditing: @escaping (String) -> Void) {
         self._manager = manager
         self.onFinishEditing = onFinishEditing
@@ -284,7 +285,38 @@ struct ManageCustardView: View {
 
     var body: some View {
         Form {
+            // MARK: - 一時的な診断表示 (revert前提)
+            Section(header: Text("診断（本格版・仮）")) {
+                Text(verbatim: "build=full-diag-20261231")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                if !importDebugMessage.isEmpty {
+                    Text(verbatim: importDebugMessage)
+                    .font(.caption.monospaced())
+                    Button("インポート診断をコピー") {
+                        UIPasteboard.general.string = importDebugMessage
+                    }
+                }
+                if !rescueDebugText.isEmpty {
+                    Text(verbatim: rescueDebugText)
+                    .font(.caption.monospaced())
+                    Button("変換診断をコピー") {
+                        UIPasteboard.general.string = rescueDebugText
+                    }
+                    Button("変換診断を消去", role: .destructive) {
+                        UserDefaults(suiteName: "group.com.azooKey.keyboard")?.removeObject(forKey: "zenzFullRescueDebug")
+                        rescueDebugText = ""
+                    }
+                }
+                Button("診断を再読み込み") {
+                    rescueDebugText = UserDefaults(suiteName: "group.com.azooKey.keyboard")?.string(forKey: "zenzFullRescueDebug") ?? ""
+                }
+            }
+            .onAppear {
+                rescueDebugText = UserDefaults(suiteName: "group.com.azooKey.keyboard")?.string(forKey: "zenzFullRescueDebug") ?? ""
+            }
             self.tabList
+            
                 .onAppear(perform: {self.loadWebCustard()})
             if let custards = self.downloaderState.custards {
                 ForEach(custards, id: \.identifier) {custard in
