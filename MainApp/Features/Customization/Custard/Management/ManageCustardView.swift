@@ -251,6 +251,8 @@ struct ManageCustardView: View {
                     showRecommendedImportDialog = true
                 }
                 Button("iCloudから読み込む", systemImage: "icloud.and.arrow.down") {
+                    self.resetImportDebug()
+                    self.appendImportDebug("step=menu.iCloud tapped")
                     showDocumentPicker = true
                 }
                 Button("URLから読み込む", systemImage: "link.badge.plus") {
@@ -287,7 +289,7 @@ struct ManageCustardView: View {
         Form {
             // MARK: - 一時的な診断表示 (revert前提)
             Section(header: Text("診断（本格版・仮）")) {
-                Text(verbatim: "build=full-diag-20261231")
+                Text(verbatim: "build=full-diag-20270101")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 if !importDebugMessage.isEmpty {
@@ -304,16 +306,20 @@ struct ManageCustardView: View {
                         UIPasteboard.general.string = rescueDebugText
                     }
                     Button("変換診断を消去", role: .destructive) {
-                        UserDefaults(suiteName: "group.com.azooKey.keyboard")?.removeObject(forKey: "zenzFullRescueDebug")
+                        UserDefaults(suiteName: SharedStore.appGroupKey)?.removeObject(forKey: "zenzFullRescueDebug")
                         rescueDebugText = ""
                     }
                 }
                 Button("診断を再読み込み") {
-                    rescueDebugText = UserDefaults(suiteName: "group.com.azooKey.keyboard")?.string(forKey: "zenzFullRescueDebug") ?? ""
+                    rescueDebugText = UserDefaults(suiteName: SharedStore.appGroupKey)?.string(forKey: "zenzFullRescueDebug") ?? ""
                 }
             }
             .onAppear {
-                rescueDebugText = UserDefaults(suiteName: "group.com.azooKey.keyboard")?.string(forKey: "zenzFullRescueDebug") ?? ""
+                rescueDebugText = UserDefaults(suiteName: SharedStore.appGroupKey)?.string(forKey: "zenzFullRescueDebug") ?? ""
+                if importDebugMessage.isEmpty,
+                   let stored = UserDefaults(suiteName: SharedStore.appGroupKey)?.string(forKey: "zenzFullImportDebug") {
+                    importDebugMessage = stored
+                }
             }
             self.tabList
             
@@ -457,14 +463,12 @@ struct ManageCustardView: View {
         .fileImporter(isPresented: $showDocumentPicker, allowedContentTypes: ["txt", "custard", "json"].compactMap {UTType(filenameExtension: $0, conformingTo: .text)}) {result in
             switch result {
             case let .success(url):
-                self.resetImportDebug()
                 self.appendImportDebug("step=fileImporter.success\npath=\(url.path)\nisFileURL=\(url.isFileURL)")
                 Task {
                     await self.importLocalFile(from: url)
                 }
             case let .failure(error):
                 debug(error)
-                self.resetImportDebug()
                 self.appendImportDebug("step=fileImporter.failure\n\(Self.importDebugErrorDetails(error))")
                 self.downloaderState.failureData = .invalidData
             }
@@ -503,6 +507,7 @@ struct ManageCustardView: View {
 
     private func resetImportDebug() {
         self.importDebugMessage = ""
+        UserDefaults(suiteName: SharedStore.appGroupKey)?.removeObject(forKey: "zenzFullImportDebug")
     }
 
     /// 診断メッセージに1ステップ分を追記してアラートを出す。
@@ -513,6 +518,8 @@ struct ManageCustardView: View {
         } else {
             self.importDebugMessage += "\n" + line
         }
+        // 画面を作り直しても残るよう、共有UserDefaultsにも控える。
+        UserDefaults(suiteName: SharedStore.appGroupKey)?.set(self.importDebugMessage, forKey: "zenzFullImportDebug")
         self.showImportDebugAlert = true
     }
 
@@ -583,7 +590,6 @@ struct ManageCustardView: View {
         } catch {
             debug("saveCustard", error)
             let containerPath = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedStore.appGroupKey)?.path ?? "nil"
-            self.resetImportDebug()
             self.appendImportDebug("step=save\nappGroupKey=\(SharedStore.appGroupKey)\ncontainerURL=\(containerPath)\n\(Self.importDebugErrorDetails(error))")
         }
     }
