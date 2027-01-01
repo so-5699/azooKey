@@ -289,7 +289,7 @@ struct ManageCustardView: View {
         Form {
             // MARK: - 一時的な診断表示 (revert前提)
             Section(header: Text("診断（本格版・仮）")) {
-                Text(verbatim: "build=full-diag-20270101")
+                Text(verbatim: "build=full-diag-20270101b")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 if !importDebugMessage.isEmpty {
@@ -387,7 +387,6 @@ struct ManageCustardView: View {
                 Text("識別子\(custard.identifier)を持つカスタムタブが既に登録されています。上書きしますか？")
             }
         }
-        .modifier(ImportDebugAlertModifier(isPresented: $showImportDebugAlert, message: importDebugMessage))
         .alert("このタブを開くタブバーアイテムも削除しますか？", isPresented: $showDeleteAlert) {
             Button("削除する", role: .destructive) {
                 manager.availableTabBars.forEach { tabBarIdentifier in
@@ -519,8 +518,9 @@ struct ManageCustardView: View {
             self.importDebugMessage += "\n" + line
         }
         // 画面を作り直しても残るよう、共有UserDefaultsにも控える。
+        // アラートは出さない (提示系モディファイアの競合でファイル選択が
+        // 開かなくなる疑いがあるため、画面内表示だけにする)。
         UserDefaults(suiteName: SharedStore.appGroupKey)?.set(self.importDebugMessage, forKey: "zenzFullImportDebug")
-        self.showImportDebugAlert = true
     }
 
         /// ローカルファイル（ファイルApp経由）の読み込み。
