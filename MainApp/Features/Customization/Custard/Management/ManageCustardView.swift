@@ -12,6 +12,7 @@ import Foundation
 import SwiftUI
 import SwiftUIUtils
 import SwiftUtils
+import UIKit
 import UniformTypeIdentifiers
 
 private enum AlertType: Equatable {
@@ -293,7 +294,7 @@ struct ManageCustardView: View {
         Form {
             // MARK: - 一時的な診断表示 (revert前提)
             Section(header: Text("診断（本格版・仮）")) {
-                Text(verbatim: "build=full-diag-20270101d")
+                Text(verbatim: "build=full-diag-20270101e")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 Text(verbatim: "appGroupKey=" + SharedStore.appGroupKey)
@@ -450,24 +451,24 @@ struct ManageCustardView: View {
         } message: {
             Text("カスタムタブファイルのURLを入力してください。")
         }
-                .background {
-            // ファイル選択の提示先。Formの行に置くと行の再利用で提示・完了が
-            // 落ちるため、背景側の空Viewに隔離する。
-            Color.clear
-                .frame(width: 0, height: 0)
-                .fileImporter(isPresented: $showDocumentPicker, allowedContentTypes: ["txt", "custard", "json"].compactMap {UTType(filenameExtension: $0, conformingTo: .text)}) {result in
-                    switch result {
-                    case let .success(url):
-                        self.appendImportDebug("step=fileImporter.success\npath=\(url.path)\nisFileURL=\(url.isFileURL)")
-                        Task {
-                            await self.importLocalFile(from: url)
-                        }
-                    case let .failure(error):
-                        debug(error)
-                        self.appendImportDebug("step=fileImporter.failure\n\(Self.importDebugErrorDetails(error))")
-                        self.downloaderState.failureData = .invalidData
+                .sheet(isPresented: $showDocumentPicker) {
+            // SwiftUIのfileImporterでは選択の完了が届かない事象が続いたため、
+            // UIKitのドキュメントピッカーをシートで提示する。
+            CustardDocumentPicker(
+                onPick: { url in
+                    self.appendImportDebug("step=picker.picked\npath=\(url.path)")
+                    Task {
+                        await self.importLocalFile(from: url)
                     }
+                },
+                onCancel: {
+                    self.appendImportDebug("step=picker.cancelled")
                 }
+            )
+            .ignoresSafeArea()
+            .onAppear {
+                self.appendImportDebug("step=picker.presented")
+            }
         }
         .sheet(isPresented: $showRecommendedImportDialog) {
             NavigationStack {
@@ -769,6 +770,50 @@ struct URLImportCustardView: View {
             self.downloaderState.custards = self.downloaderState.process(data: data)
         } catch {
             self.downloaderState.failGetData(error: error)
+        }
+    }
+}
+
+// MARK: - ファイル選択 (UIKitドキュメントピッカー)
+
+/// SwiftUIの `fileImporter` の代わりに使う、UIKitのドキュメントピッカー。
+/// 選択したファイルはアプリ内にコピーされてから渡される (asCopy: true) ため、
+/// セキュリティスコープの取得なしに読み取れる。形式では絞らず全ファイルを選択可にし、
+/// カスタムタブとして読めるかの検証は取り込み側に任せる。
+private struct CustardDocumentPicker: UIViewControllerRepresentable {
+    var onPick: (URL) -> Void
+    var onCancel: () -> Void
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [UTType.data], asCopy: true)
+        picker.delegate = context.coordinator
+        picker.allowsMultipleSelection = false
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onPick: onPick, onCancel: onCancel)
+    }
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let onPick: (URL) -> Void
+        let onCancel: () -> Void
+
+        init(onPick: @escaping (URL) -> Void, onCancel: @escaping (URL) -> Void) {
+            self.onPick = onPick
+            self.onCancel = onCancel
+        }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            if let url = urls.first {
+                onPick(url)
+            }
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            onCancel()
         }
     }
 }
