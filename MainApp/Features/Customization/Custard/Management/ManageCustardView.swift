@@ -482,6 +482,7 @@ struct ManageCustardView: View {
                 }
             }
         }
+    }
         
 
     func downloadAsync(from urlString: String) async {
