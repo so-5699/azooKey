@@ -126,7 +126,7 @@ final class InputManager {
         @KeyboardSetting(.englishCandidate) var englishCandidateInRoman2KanaInput
         @KeyboardSetting(.learningType) var learningType
 
-        var providers: [any SpecialCandidateProvider] = [.calendar, .commaSeparatedNumber, .emailAddress, .timeExpression, .unicode, .version]
+        var providers: [any SpecialCandidateProvider] = [.calendar, .commaSeparatedNumber, .emailAddress, .timeExpression, .unicode, .version, .zenzDiag]
         if typographyLetterCandidate {
             providers.append(.typography)
         }
