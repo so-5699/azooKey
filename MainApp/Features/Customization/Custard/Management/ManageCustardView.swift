@@ -455,7 +455,7 @@ struct ManageCustardView: View {
             // 落ちるため、背景側の空Viewに隔離する。
             Color.clear
                 .frame(width: 0, height: 0)
-                .fileImporter(isPresented: $showDocumentPicker, allowedContentTypes: ["txt", "custard", "json"].compactMap {UTType(filenameExtension: .sheet(isPresented: $showRecommendedImportDialog) {, conformingTo: .text)}) {result in
+                .fileImporter(isPresented: $showDocumentPicker, allowedContentTypes: ["txt", "custard", "json"].compactMap {UTType(filenameExtension: $0, conformingTo: .text)}) {result in
                     switch result {
                     case let .success(url):
                         self.appendImportDebug("step=fileImporter.success\npath=\(url.path)\nisFileURL=\(url.isFileURL)")
