@@ -291,25 +291,9 @@ struct ManageCustardView: View {
 
     var body: some View {
         Form {
-                        // ファイル選択の提示を他の提示系モディファイアから隔離するための空View。
-            Color.clear
-                .frame(width: 0, height: 0)
-                .fileImporter(isPresented: $showDocumentPicker, allowedContentTypes: ["txt", "custard", "json"].compactMap {UTType(filenameExtension: $0, conformingTo: .text)}) {result in
-                    switch result {
-                    case let .success(url):
-                        self.appendImportDebug("step=fileImporter.success\npath=\(url.path)\nisFileURL=\(url.isFileURL)")
-                        Task {
-                            await self.importLocalFile(from: url)
-                        }
-                    case let .failure(error):
-                        debug(error)
-                        self.appendImportDebug("step=fileImporter.failure\n\(Self.importDebugErrorDetails(error))")
-                        self.downloaderState.failureData = .invalidData
-                    }
-                }
             // MARK: - 一時的な診断表示 (revert前提)
             Section(header: Text("診断（本格版・仮）")) {
-                Text(verbatim: "build=full-diag-20270101c")
+                Text(verbatim: "build=full-diag-20270101d")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 Text(verbatim: "appGroupKey=" + SharedStore.appGroupKey)
@@ -465,6 +449,25 @@ struct ManageCustardView: View {
             Button("キャンセル", role: .cancel) {}
         } message: {
             Text("カスタムタブファイルのURLを入力してください。")
+        }
+                .background {
+            // ファイル選択の提示先。Formの行に置くと行の再利用で提示・完了が
+            // 落ちるため、背景側の空Viewに隔離する。
+            Color.clear
+                .frame(width: 0, height: 0)
+                .fileImporter(isPresented: $showDocumentPicker, allowedContentTypes: ["txt", "custard", "json"].compactMap {UTType(filenameExtension: .sheet(isPresented: $showRecommendedImportDialog) {, conformingTo: .text)}) {result in
+                    switch result {
+                    case let .success(url):
+                        self.appendImportDebug("step=fileImporter.success\npath=\(url.path)\nisFileURL=\(url.isFileURL)")
+                        Task {
+                            await self.importLocalFile(from: url)
+                        }
+                    case let .failure(error):
+                        debug(error)
+                        self.appendImportDebug("step=fileImporter.failure\n\(Self.importDebugErrorDetails(error))")
+                        self.downloaderState.failureData = .invalidData
+                    }
+                }
         }
         .sheet(isPresented: $showRecommendedImportDialog) {
             NavigationStack {
