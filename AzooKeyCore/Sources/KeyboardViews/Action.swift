@@ -19,6 +19,10 @@ public indirect enum ActionType: Equatable, Sendable {
     case input(String, simplyInsert: Bool = false)          // テキストの入力
     case delete(Int)            // テキストの削除
     case smoothDelete           // テキストの一括削除
+        /// カーソルの前の1文節を削除する
+        case deleteBunsetsu
+        /// 入力欄の文字をすべて削除する
+        case deleteAll
     case smartDelete(ScanItem)
 
     case insertMainDisplay(String)   // displayのproxyにテキストをそのまま入力する
