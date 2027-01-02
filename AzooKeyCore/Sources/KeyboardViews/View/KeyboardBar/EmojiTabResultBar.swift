@@ -76,7 +76,7 @@ struct EmojiTabResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: V
                                     }
                                 } else {
                                     Text(value)
-                                        .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize))
+                                        .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize, font: Extension.SettingProvider.keyboardFont))
                                         .underline(true, color: .accentColor)
                                 }
                             case .systemImage(let name, let accessibilityLabel):
@@ -125,7 +125,7 @@ struct EmojiTabResultBarButtonStyle<Extension: ApplicationSpecificKeyboardViewEx
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: self.userSizePrefrerence, fontSize: height * 0.9))
+            .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: self.userSizePrefrerence, fontSize: height * 0.9, font: Extension.SettingProvider.keyboardFont))
             .frame(height: height)
             .foregroundStyle(theme.resultTextColor.color) // 文字色は常に不透明度1で描画する
             .background(
