@@ -60,7 +60,27 @@ final class LiveConversionManager {
         }
     }
 
-    /// かな漢字変換結果を受け取ってライブ変換状態の更新を行う関数
+    /// 表示している変換の文節と、それぞれの読みの文字数
+    func clauses(convertTarget: String) -> [(text: String, readingCount: Int)]? {
+        guard let candidate = self.lastUsedCandidate,
+              candidate.data.reduce(0, { $0 + $1.ruby.count }) == convertTarget.count else {
+                  return nil
+              }
+        var data = candidate.data[...]
+        var clauses: [(text: String, readingCount: Int)] = []
+               while !data.isEmpty {    
+                             let clause = Candidate.makePrefixClauseCandidate(data: data)
+            guard !clause.data.isEmpty else {
+                return nil
+            }
+           clauses.append((clause.text, clause.data.reduce(0) { $0 + $1.ruby.count }))
+                   data = data.dropFirst(clause.data.count)
+               }
+        return clauses
+    }
+    
+                   ///
+    かな漢字変換結果を受け取ってライブ変換状態の更新を行う関数
     ///  - Returns: ライブ変換で表示するテキスト
     func updateWithNewResults(_ composingText: ComposingText, _ candidates: [Candidate], firstClauseResults: [Candidate], convertTargetCursorPosition: Int, convertTarget: String) -> String {
         // TODO: 最後の1単語のライブ変換を抑制したい
