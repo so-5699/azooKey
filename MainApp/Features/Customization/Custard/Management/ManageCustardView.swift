@@ -157,11 +157,6 @@ struct ManageCustardView: View {
     @State private var showRecommendedImportDialog = false
     @State private var selectedDocument: Data = Data()
     @State private var addTabBar = true
-    // 一時的な診断用 (カスタムタブJSON読み込みの「何も起こらない」問題の切り分け)。
-    // 原因が特定できたら、このコミットごとrevertして取り除く。
-    @State private var showImportDebugAlert = false
-    @State private var importDebugMessage = ""
-    @State private var rescueDebugText = ""
     init(manager: Binding<CustardManager>, onFinishEditing: @escaping (String) -> Void) {
         self._manager = manager
         self.onFinishEditing = onFinishEditing
@@ -252,9 +247,7 @@ struct ManageCustardView: View {
                     showRecommendedImportDialog = true
                 }
                 Button("iCloudから読み込む", systemImage: "icloud.and.arrow.down") {
-                    self.resetImportDebug()
-                    self.appendImportDebug("step=menu.iCloud tapped")
-                                            // メニューが閉じるアニメーションと競合しないよう、少し遅らせて開く。
+                    // メニューが閉じるアニメーションと競合しないよう、少し遅らせて開く。
                         Task { @MainActor in
                             try? await Task.sleep(for: .milliseconds(150))
                             showDocumentPicker = true
@@ -292,43 +285,6 @@ struct ManageCustardView: View {
 
     var body: some View {
         Form {
-            // MARK: - 一時的な診断表示 (revert前提)
-            Section(header: Text("診断（本格版・仮）")) {
-                Text(verbatim: "build=full-diag-20270101e")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                Text(verbatim: "appGroupKey=" + SharedStore.appGroupKey)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                if !importDebugMessage.isEmpty {
-                    Text(verbatim: importDebugMessage)
-                    .font(.caption.monospaced())
-                    Button("インポート診断をコピー") {
-                        UIPasteboard.general.string = importDebugMessage
-                    }
-                }
-                if !rescueDebugText.isEmpty {
-                    Text(verbatim: rescueDebugText)
-                    .font(.caption.monospaced())
-                    Button("変換診断をコピー") {
-                        UIPasteboard.general.string = rescueDebugText
-                    }
-                    Button("変換診断を消去", role: .destructive) {
-                        UserDefaults(suiteName: SharedStore.appGroupKey)?.removeObject(forKey: "zenzFullRescueDebug")
-                        rescueDebugText = ""
-                    }
-                }
-                Button("診断を再読み込み") {
-                    rescueDebugText = UserDefaults(suiteName: SharedStore.appGroupKey)?.string(forKey: "zenzFullRescueDebug") ?? ""
-                }
-            }
-            .onAppear {
-                rescueDebugText = UserDefaults(suiteName: SharedStore.appGroupKey)?.string(forKey: "zenzFullRescueDebug") ?? ""
-                if importDebugMessage.isEmpty,
-                   let stored = UserDefaults(suiteName: SharedStore.appGroupKey)?.string(forKey: "zenzFullImportDebug") {
-                    importDebugMessage = stored
-                }
-            }
             self.tabList
             
                 .onAppear(perform: {self.loadWebCustard()})
@@ -456,19 +412,13 @@ struct ManageCustardView: View {
             // UIKitのドキュメントピッカーをシートで提示する。
             CustardDocumentPicker(
                 onPick: { url in
-                    self.appendImportDebug("step=picker.picked\npath=\(url.path)")
                     Task {
                         await self.importLocalFile(from: url)
                     }
                 },
-                onCancel: {
-                    self.appendImportDebug("step=picker.cancelled")
-                }
+                onCancel: {}
             )
             .ignoresSafeArea()
-            .onAppear {
-                self.appendImportDebug("step=picker.presented")
-            }
         }
         .sheet(isPresented: $showRecommendedImportDialog) {
             NavigationStack {
@@ -512,39 +462,12 @@ struct ManageCustardView: View {
         }
     }
 
-        // MARK: - 一時的なインポート診断 (revert前提)
-
-    private static func importDebugErrorDetails(_ error: any Error) -> String {
-        let nsError = error as NSError
-        return "domain=\(nsError.domain) code=\(nsError.code) description=\(nsError.localizedDescription)"
-    }
-
-    private func resetImportDebug() {
-        self.importDebugMessage = ""
-        UserDefaults(suiteName: SharedStore.appGroupKey)?.removeObject(forKey: "zenzFullImportDebug")
-    }
-
-    /// 診断メッセージに1ステップ分を追記してアラートを出す。
-    /// 連続するステップは同じアラート内に積み上がるので、最後まで辿れる。
-    private func appendImportDebug(_ line: String) {
-        if self.importDebugMessage.isEmpty {
-            self.importDebugMessage = line
-        } else {
-            self.importDebugMessage += "\n" + line
-        }
-        // 画面を作り直しても残るよう、共有UserDefaultsにも控える。
-        // アラートは出さない (提示系モディファイアの競合でファイル選択が
-        // 開かなくなる疑いがあるため、画面内表示だけにする)。
-        UserDefaults(suiteName: SharedStore.appGroupKey)?.set(self.importDebugMessage, forKey: "zenzFullImportDebug")
-    }
-
         /// ローカルファイル（ファイルApp経由）の読み込み。
     /// URLSessionではfile://の読み込みやiCloud上の未ダウンロードファイルの
     /// 取得ができないため、セキュリティスコープを確保して直接読み取る。
     func importLocalFile(from url: URL) async {
         self.downloaderState.processState = .getFile
         let accessing = url.startAccessingSecurityScopedResource()
-        self.appendImportDebug("step=access\naccessing=\(accessing)")
         defer {
             if accessing {
                 url.stopAccessingSecurityScopedResource()
@@ -555,11 +478,9 @@ struct ManageCustardView: View {
             if let values = try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]),
                let status = values.ubiquitousItemDownloadingStatus,
                status != .current {
-                self.appendImportDebug("step=icloud.start\nstatus=\(status)")
                 do {
                     try FileManager.default.startDownloadingUbiquitousItem(at: url)
                 } catch {
-                    self.appendImportDebug("step=icloud.error\n\(Self.importDebugErrorDetails(error))")
                     throw error
                 }
                 for _ in 0 ..< 60 {
@@ -569,22 +490,14 @@ struct ManageCustardView: View {
                         break
                     }
                 }
-                let finalStatus = (try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]))?.ubiquitousItemDownloadingStatus
-                self.appendImportDebug("step=icloud.done\nstatus=\(String(describing: finalStatus))")
-            }
+                            }
             let data: Data
             do {
                 data = try Data(contentsOf: url)
             } catch {
-                self.appendImportDebug("step=read\n\(Self.importDebugErrorDetails(error))")
                 throw error
             }
             let processed = self.downloaderState.process(data: data)
-            if let processed {
-                self.appendImportDebug("step=decoded\ncount=\(processed.count)\nidentifiers=\(processed.map(\.identifier).joined(separator: ","))")
-            } else {
-                self.appendImportDebug("step=decode\ndata.count=\(data.count)\nreason=process(data:) returned nil (JSON decode failed; failureData=\(String(describing: self.downloaderState.failureData)))")
-            }
             self.downloaderState.custards = processed
         } catch {
             debug("importLocalFile error", error)
@@ -604,8 +517,6 @@ struct ManageCustardView: View {
             }
         } catch {
             debug("saveCustard", error)
-            let containerPath = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedStore.appGroupKey)?.path ?? "nil"
-            self.appendImportDebug("step=save\nappGroupKey=\(SharedStore.appGroupKey)\ncontainerURL=\(containerPath)\n\(Self.importDebugErrorDetails(error))")
         }
     }
 
@@ -814,24 +725,6 @@ private struct CustardDocumentPicker: UIViewControllerRepresentable {
 
         func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
             onCancel()
-        }
-    }
-}
-
-// MARK: - 一時的なインポート診断アラート (revert前提)
-
-private struct ImportDebugAlertModifier: ViewModifier {
-    @Binding var isPresented: Bool
-    var message: String
-
-    func body(content: Content) -> some View {
-        content.alert("インポート診断", isPresented: $isPresented) {
-            Button("コピー") {
-                UIPasteboard.general.string = message
-            }
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(verbatim: message)
         }
     }
 }
