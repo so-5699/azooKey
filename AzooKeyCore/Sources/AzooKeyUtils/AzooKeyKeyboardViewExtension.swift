@@ -62,6 +62,10 @@ public enum AzooKeyKeyboardViewExtension: ApplicationSpecificKeyboardViewExtensi
         KeyViewFontSize.value
     }
 
+    public static var keyboardFont: KeyboardFont {
+        KeyboardFontSetting.value
+    }
+
     public static var keyboardHeight: Double {
         KeyboardHeightScaleSettingKey.value
     }
