@@ -205,7 +205,7 @@ struct ClipboardHistoryTab<Extension: ApplicationSpecificKeyboardViewExtension>:
                 }
             }
         }
-        .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize))
+        .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize, font: Extension.SettingProvider.keyboardFont))
         .foregroundStyle(theme.resultTextColor.color)
         .onAppear {
             self.target.reload(manager: variableStates.clipboardHistoryManager)
