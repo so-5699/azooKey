@@ -66,6 +66,9 @@ public enum AzooKeyKeyboardViewExtension: ApplicationSpecificKeyboardViewExtensi
         KeyboardFontSetting.value
     }
 
+    public static var deleteKeyFlick: Bool {
+        DeleteKeyFlick.value
+    }
     public static var keyboardHeight: Double {
         KeyboardHeightScaleSettingKey.value
     }
