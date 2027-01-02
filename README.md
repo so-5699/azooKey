@@ -20,6 +20,10 @@ azooKeyのmacOS版については[azooKey-Desktop](https://github.com/azooKey/az
 - カスタムタブの JSON 読み込みを、SwiftUI の fileImporter から UIKit のドキュメントピッカーに変更した。検証環境（iOS 27.4 beta）で fileImporter の選択結果が届かなかったためで、読み込み処理そのものは変えていない。
 - 辞書は本家の最新 beta 版を使っている。
 
+## ビルドについて
+
+このフォークのビルドは GitHub Actions の「Unsigned IPA」ワークフローで行います。このブランチへの push で起動し、署名なし IPA が GitHub Release（タグは `full-ipa-run-` に run 番号を続けたもの）に添付されます。端末へ入れるときは BariStore 等で署名してください。
+
 ## コミュニティ＆ベータ版
 
 azooKeyの開発に参加したい方、使い方に質問がある方、要望や不具合報告がある方は、ぜひ[azooKeyのDiscordサーバ](https://discord.gg/dY9gHuyZN5)にご参加ください。
