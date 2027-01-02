@@ -42,6 +42,7 @@
 		55FBA8982E68851700DA8EC0 /* zenz-v3.2-xsmall-gguf in Resources */ = {isa = PBXBuildFile; fileRef = 55FBA8962E6884A000DA8EC0 /* zenz-v3.2-xsmall-gguf */; };
 		55FBA8992E68851B00DA8EC0 /* zenz-v3.2-small-gguf in Resources */ = {isa = PBXBuildFile; fileRef = 55FBA8972E6884A300DA8EC0 /* zenz-v3.2-small-gguf */; };
 		55FBA90A2E68860000DA8EC0 /* zenz-v3.5-xsmall-gguf in Resources */ = {isa = PBXBuildFile; fileRef = 55FBA9092E68860000DA8EC0 /* zenz-v3.5-xsmall-gguf */; };
+		55F11CE22F53000000F0A700 /* KeyboardFonts in Resources */ = {isa = PBXBuildFile; fileRef = 55F11CE12F53000000F0A700 /* KeyboardFonts */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -126,6 +127,7 @@
 		55FBA8962E6884A000DA8EC0 /* zenz-v3.2-xsmall-gguf */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "zenz-v3.2-xsmall-gguf"; sourceTree = SOURCE_ROOT; };
 		55FBA8972E6884A300DA8EC0 /* zenz-v3.2-small-gguf */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "zenz-v3.2-small-gguf"; sourceTree = SOURCE_ROOT; };
 		55FBA9092E68860000DA8EC0 /* zenz-v3.5-xsmall-gguf */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "zenz-v3.5-xsmall-gguf"; sourceTree = SOURCE_ROOT; };
+		55F11CE12F53000000F0A700 /* KeyboardFonts */ = {isa = PBXFileReference; lastKnownFileType = folder; path = KeyboardFonts; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -271,6 +273,7 @@
 				55EA62DE2BD4FCF20056B5BA /* PrivacyInfo.xcprivacy */,
 				55FBA8972E6884A300DA8EC0 /* zenz-v3.2-small-gguf */,
 				55FBA9092E68860000DA8EC0 /* zenz-v3.5-xsmall-gguf */,
+				55F11CE12F53000000F0A700 /* KeyboardFonts */,
 				55FBA8962E6884A000DA8EC0 /* zenz-v3.2-xsmall-gguf */,
 				559E8F3E2CAC294600E016FA /* Display */,
 			);
@@ -512,6 +515,7 @@
 				55EA62DF2BD4FD4F0056B5BA /* PrivacyInfo.xcprivacy in Resources */,
 				55FBA8992E68851B00DA8EC0 /* zenz-v3.2-small-gguf in Resources */,
 				55FBA90A2E68860000DA8EC0 /* zenz-v3.5-xsmall-gguf in Resources */,
+				55F11CE22F53000000F0A700 /* KeyboardFonts in Resources */,
 				55FBA8982E68851700DA8EC0 /* zenz-v3.2-xsmall-gguf in Resources */,
 				1AC03159251103EF004CA505 /* Designs.xcassets in Resources */,
 				557D9E022ABF320F0028F3A0 /* Localizable.xcstrings in Resources */,
