@@ -15,6 +15,10 @@ open class UserActionManager: @unchecked Sendable {
     public init() {}
     @MainActor open func registerAction(_ action: ActionType, variableStates: VariableStates) {}
     @MainActor open func registerActions(_ actions: [ActionType], variableStates: VariableStates) {}
+    /// 削除キーを左へ滑らせたときに消せる範囲。カーソルに近い順に並べる。
+    @MainActor open func slidingDeletionScope() -> (units: [SlidingDeletionUnit], isSelection: Bool) { ([], false) }
+    /// 滑らせて選んだ範囲を削除する
+    @MainActor open func deleteBySliding(_ units: [SlidingDeletionUnit], count: Int, variableStates: VariableStates) {}
     /// 長押し成立時に状態を更新してから入力する。falseならstart/repeatのどちらも実行しない。
     @MainActor open func reserveLongPressAction(_ action: LongpressActionType, taskStartDuration: Double, variableStates: VariableStates, onStart: @escaping @MainActor () -> Bool = { true }) {}
     @MainActor open func registerLongPressActionEnd(_ action: LongpressActionType) {}
