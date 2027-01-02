@@ -127,6 +127,8 @@ struct SettingsHomeView: View {
                 .inheritSearchKeys()
 
                 Section("操作性") {
+                    BoolSettingView(.deleteKeyFlick)
+                        .searchKeys("削除", "フリック", "文節")
                     BoolSettingView(.hideResetButtonInOneHandedMode)
                         .searchKeys("片手モード", "解除ボタン")
                     if self.canFlickLayout(keyboardConfiguration.japaneseLayout) {
