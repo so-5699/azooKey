@@ -117,6 +117,8 @@ struct SettingsHomeView: View {
                 }
 
                 Section("表示") {
+                    KeyboardFontSettingView()
+                        .searchKeys("フォント", "LINE Seed")
                     FontSizeSettingView(.keyViewFontSize, .key, availableValueRange: 15 ... 28)
                         .searchKeys("フォント", "サイズ", "文字サイズ")
                     FontSizeSettingView(.resultViewFontSize, .result, availableValueRange: 12...24)
