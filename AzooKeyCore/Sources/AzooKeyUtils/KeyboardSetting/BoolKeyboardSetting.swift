@@ -313,3 +313,14 @@ private enum DeprecatedSetting {
         public static let key: String = "display_tab_bar_button"
     }
 }
+
+public struct DeleteKeyFlick: BoolKeyboardSettingKey {
+    public static let title: LocalizedStringKey = "削除キーのフリック"
+    public static let explanation: LocalizedStringKey = "削除キーを左へ滑らせると選んだ範囲を文節ごとに、上へフリックすると入力欄の文字を全部消します。誤って消してしまうときは、オフにしてください。"
+    public static let defaultValue = true
+    public static let key: String = "delete_key_flick"
+}
+
+public extension KeyboardSettingKey where Self == DeleteKeyFlick {
+    static var deleteKeyFlick: Self { .init() }
+}
