@@ -94,4 +94,4 @@ jobs:
             --prerelease \
             --title "本格版 未署名IPA (run ${{ github.run_id }})" \
             --notes "Unsigned IPA built by the Unsigned IPA workflow. Branch: ${{ github.ref_name }}, commit: ${{ github.sha }}."
-# pushトリガー用の軽微な変更 11
+# pushトリガー用の軽微な変更 12
