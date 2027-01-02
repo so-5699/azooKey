@@ -274,8 +274,12 @@ public enum Design {
             userPrefrerence == -1 ? 18 : userPrefrerence
         }
 
-        func resultViewFont(theme: ThemeData<some ApplicationSpecificTheme>, userSizePrefrerence: CGFloat, fontSize: CGFloat? = nil) -> Font {
-            Font.system(size: fontSize ?? resultViewFontSize(userPrefrerence: userSizePrefrerence)).weight(theme.textFont.weight)
+        func resultViewFont(theme: ThemeData<some ApplicationSpecificTheme>, userSizePrefrerence: CGFloat, fontSize: CGFloat? = nil, font: KeyboardFont) -> Font {
+            let size = fontSize ?? resultViewFontSize(userPrefrerence: userSizePrefrerence)
+            if let customFont = font.font(size: size, weight: theme.textFont) {
+                return customFont
+            }
+            return Font.system(size: size).weight(theme.textFont.weight)
         }
 
         func forceJapaneseFont(text: String) -> AttributedString {
@@ -284,8 +288,8 @@ public enum Design {
             return attributedString
         }
 
-        func forceJapaneseFont(text: String, theme: ThemeData<some ApplicationSpecificTheme>, userSizePrefrerence: CGFloat) -> AttributedString {
-            let baseFont = self.resultViewFont(theme: theme, userSizePrefrerence: userSizePrefrerence)
+        func forceJapaneseFont(text: String, theme: ThemeData<some ApplicationSpecificTheme>, userSizePrefrerence: CGFloat, font: KeyboardFont) -> AttributedString {
+            let baseFont = self.resultViewFont(theme: theme, userSizePrefrerence: userSizePrefrerence, font: font)
 
             var attributedString = AttributedString(text)
             attributedString.languageIdentifier = "ja"
@@ -321,15 +325,15 @@ public enum Design {
             }
         }
 
-        private func getMaximumFontSize(for text: String, width: CGFloat, maxFontSize: Int) -> CGFloat {
+        private func getMaximumFontSize(for text: String, width: CGFloat, maxFontSize: Int, font: KeyboardFont, weight: ThemeFontWeight) -> CGFloat {
             var lowerBound = 9
             var upperBound = maxFontSize
             var mid = 0
             while lowerBound < upperBound {
                 mid = (lowerBound + upperBound + 1) / 2
                 let size = UIFontMetrics.default.scaledValue(for: CGFloat(mid))
-                let font = UIFont.systemFont(ofSize: size, weight: .regular)
-                let title_size = text.size(withAttributes: [.font: font])
+                let measureFont = font.uiFont(size: size, weight: weight) ?? UIFont.systemFont(ofSize: size, weight: .regular)
+                let title_size = text.size(withAttributes: [.font: measureFont])
                 if title_size.width < width * 0.95 {
                     lowerBound = mid
                 } else {
@@ -340,22 +344,23 @@ public enum Design {
             return size
         }
 
-        @MainActor func keyLabelFont(text: String, width: CGFloat, fontSize: LabelFontSizeStrategy, userDecidedSize: CGFloat, theme: ThemeData<some ApplicationSpecificTheme>) -> Font {
+        @MainActor func keyLabelFont(text: String, width: CGFloat, fontSize: LabelFontSizeStrategy, userDecidedSize: CGFloat, theme: ThemeData<some ApplicationSpecificTheme>, font: KeyboardFont) -> Font {
             if case .max = fontSize {
-                let size = self.getMaximumFontSize(for: text, width: width, maxFontSize: 100)
-                return Font.system(size: size, weight: theme.textFont.weight, design: .default)
+                let size = self.getMaximumFontSize(for: text, width: width, maxFontSize: 100, font: font, weight: theme.textFont)
+                return font.font(size: size, weight: theme.textFont) ?? Font.system(size: size, weight: theme.textFont.weight, design: .default)
             }
 
             if userDecidedSize != -1 {
-                return .system(size: userDecidedSize * fontSize.scale, weight: theme.textFont.weight, design: .default)
+                let size = userDecidedSize * fontSize.scale
+                return font.font(size: size, weight: theme.textFont) ?? .system(size: size, weight: theme.textFont.weight, design: .default)
             }
             let maxFontSize = if text.count == 1 {
                 Int(25 * fontSize.scale)
             } else {
                 Int(22 * fontSize.scale)
             }
-            let size = self.getMaximumFontSize(for: text, width: width, maxFontSize: maxFontSize)
-            return Font.system(size: size, weight: theme.textFont.weight, design: .default)
+            let size = self.getMaximumFontSize(for: text, width: width, maxFontSize: maxFontSize, font: font, weight: theme.textFont)
+            return font.font(size: size, weight: theme.textFont) ?? Font.system(size: size, weight: theme.textFont.weight, design: .default)
         }
     }
 
