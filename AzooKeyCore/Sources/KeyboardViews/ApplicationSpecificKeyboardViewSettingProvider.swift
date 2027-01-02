@@ -20,6 +20,7 @@ import Foundation
     static var englishKeyboardLayout: LanguageLayout { get }
 
     static var flickSensitivity: Double { get }
+    static var keyboardFont: KeyboardFont { get }
     static var resultViewFontSize: Double { get }
     static var keyViewFontSize: Double { get }
 
