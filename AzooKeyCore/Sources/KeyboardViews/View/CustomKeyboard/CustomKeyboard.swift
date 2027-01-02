@@ -36,6 +36,13 @@ fileprivate extension CustardInterfaceLayoutScrollValue {
     }
 }
 
+extension CustardInterface {
+    static let deleteKeyFlickMap: [FlickDirection: UnifiedVariation] = [
+        .left: UnifiedVariation(label: .text("文節"), pressActions: [.deleteBunsetsu]),
+        .top: UnifiedVariation(label: .text("全部"), pressActions: [.deleteAll]),
+    ]
+}
+
 public extension CustardInterface {
     @MainActor func unifiedKeyModels<Extension: ApplicationSpecificKeyboardViewExtension>(extension _: Extension.Type) -> [(position: UnifiedPositionSpecifier, model: any UnifiedKeyModelProtocol<Extension>)] {
         let horizontalKeyCount: CGFloat? = switch self.keyLayout {
@@ -131,6 +138,10 @@ public extension CustardInterface {
                     case .longpressVariation:
                         linear.append(.init(label: variation.key.design.label.keyLabelType, actions: variation.key.press_actions.map { $0.actionType }))
                     }
+                }
+                // 削除キーのフリックは、どの配列でも同じ設定に合わせる
+                if val.press_actions == [.delete(1)] {
+                    flickMap = Extension.SettingProvider.deleteKeyFlick ? Self.deleteKeyFlickMap : [:]
                 }
                 let colorRole: UnifiedGeneralKeyModel<Extension>.ColorRole = switch val.design.color {
                 case .normal: .normal
