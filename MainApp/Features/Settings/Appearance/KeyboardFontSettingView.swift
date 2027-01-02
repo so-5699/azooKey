@@ -1,6 +1,7 @@
 import AzooKeyUtils
 import KeyboardViews
 import SwiftUI
+import SwiftUIUtils
 
 struct KeyboardFontSettingView: View {
     @State private var setting = SettingUpdater<KeyboardFontSetting>()
