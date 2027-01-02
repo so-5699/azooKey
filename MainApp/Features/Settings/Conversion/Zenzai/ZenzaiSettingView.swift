@@ -4,6 +4,7 @@ import SwiftUI
 struct ZenzaiSettingView: View {
     @State private var effort = SettingUpdater<ZenzaiEffortSettingKey>()
     @State private var zenzaiEnabled = SettingUpdater<EnableZenzai>()
+    @State private var zenzInferThreads = SettingUpdater<ZenzInferThreadsSettingKey>()
 
     var body: some View {
         Form {
@@ -12,6 +13,13 @@ struct ZenzaiSettingView: View {
                 Text("低").tag(ZenzaiEffortSettingKey.Value.low)
                 Text("中").tag(ZenzaiEffortSettingKey.Value.medium)
                 Text("高").tag(ZenzaiEffortSettingKey.Value.high)
+            }
+            .disabled(!zenzaiEnabled.value)
+            Picker("ZenzInferのスレッド数", selection: $zenzInferThreads.value) {
+                Text("2").tag(ZenzInferThreadsSettingKey.Value.two)
+                Text("3").tag(ZenzInferThreadsSettingKey.Value.three)
+                Text("4").tag(ZenzInferThreadsSettingKey.Value.four)
+                Text("6").tag(ZenzInferThreadsSettingKey.Value.six)
             }
             .disabled(!zenzaiEnabled.value)
             Section(header: Text("Zenzaiについて")) {
@@ -38,6 +46,7 @@ struct ZenzaiSettingView: View {
         .onAppear {
             effort.reload()
             zenzaiEnabled.reload()
+            zenzInferThreads.reload()
         }
     }
 }
