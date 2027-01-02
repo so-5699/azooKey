@@ -55,7 +55,7 @@ struct UpsideSearchView<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
                                 }
                             } else {
                                 Text(value)
-                                    .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize))
+                                    .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize, font: Extension.SettingProvider.keyboardFont))
                                     .underline(true, color: .accentColor)
                             }
                         case .systemImage(let name, let accessibilityLabel):
@@ -65,7 +65,7 @@ struct UpsideSearchView<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
                             } label: {
                                 Image(systemName: name)
                                     .accessibilityLabel(accessibilityLabel ?? name)
-                                    .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize))
+                                    .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize, font: Extension.SettingProvider.keyboardFont))
                             }
                             .buttonStyle(EmojiTabResultBarButtonStyle<Extension>(height: buttonHeight))
                         }
