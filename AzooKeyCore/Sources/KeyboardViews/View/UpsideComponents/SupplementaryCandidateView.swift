@@ -60,7 +60,8 @@ struct SupplementaryCandidateView<Extension: ApplicationSpecificKeyboardViewExte
                         Design.fonts.forceJapaneseFont(
                             text: value,
                             theme: theme,
-                            userSizePrefrerence: Extension.SettingProvider.resultViewFontSize
+                            userSizePrefrerence: Extension.SettingProvider.resultViewFontSize,
+                            font: Extension.SettingProvider.keyboardFont
                         )
                     )
                 }
@@ -77,7 +78,8 @@ struct SupplementaryCandidateView<Extension: ApplicationSpecificKeyboardViewExte
                     Design.fonts.forceJapaneseFont(
                         text: value,
                         theme: theme,
-                        userSizePrefrerence: Extension.SettingProvider.resultViewFontSize
+                        userSizePrefrerence: Extension.SettingProvider.resultViewFontSize,
+                        font: Extension.SettingProvider.keyboardFont
                     )
                 )
                 .underline(true, color: .accentColor)
@@ -88,7 +90,7 @@ struct SupplementaryCandidateView<Extension: ApplicationSpecificKeyboardViewExte
                 pressed(candidate: data.candidate)
             } label: {
                 Image(systemName: name)
-                    .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize))
+                    .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize, font: Extension.SettingProvider.keyboardFont))
                     .accessibilityLabel(accessibilityLabel ?? name)
             }
             .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight))
