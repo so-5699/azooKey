@@ -21,6 +21,7 @@ import Foundation
 
     static var flickSensitivity: Double { get }
     static var keyboardFont: KeyboardFont { get }
+    static var deleteKeyFlick: Bool { get }
     static var resultViewFontSize: Double { get }
     static var keyViewFontSize: Double { get }
 
