@@ -123,7 +123,8 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                                                     Design.fonts.forceJapaneseFont(
                                                         text: value,
                                                         theme: theme,
-                                                        userSizePrefrerence: Extension.SettingProvider.resultViewFontSize
+                                                        userSizePrefrerence: Extension.SettingProvider.resultViewFontSize,
+                                                        font: Extension.SettingProvider.keyboardFont
                                                     )
                                                 )
                                             })
@@ -134,7 +135,7 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                                             }
                                             .id(data.id)
                                         } else {
-                                            Text(Design.fonts.forceJapaneseFont(text: value, theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize))
+                                            Text(Design.fonts.forceJapaneseFont(text: value, theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize, font: Extension.SettingProvider.keyboardFont))
                                                 .underline(true, color: .accentColor)
                                         }
                                     case .systemImage(let name, let accessibilityLabel):
@@ -144,7 +145,7 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                                         } label: {
                                             Image(systemName: name)
                                                 .accessibilityLabel(accessibilityLabel ?? name)
-                                                .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize))
+                                                .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize, font: Extension.SettingProvider.keyboardFont))
                                         }
                                         .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight, hitHeight: hitHeight, selected: .init(selection: variableStates.resultModel.selection, index: data.id)))
                                         .accessibilityIdentifier("keyboard-candidate-\(data.id)")
@@ -306,7 +307,7 @@ struct ResultButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: B
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: self.userSizePreference))
+            .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: self.userSizePreference, font: Extension.SettingProvider.keyboardFont))
             .frame(height: height)
             .padding(.all, 5)
             .foregroundStyle(theme.resultTextColor.color) // 文字色は常に不透明度1で描画する
