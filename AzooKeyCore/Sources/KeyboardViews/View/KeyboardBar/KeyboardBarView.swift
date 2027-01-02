@@ -38,6 +38,12 @@ struct KeyboardBarView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
     }
 
     var body: some View {
+        content
+            .modifier(SlidingDeletionPreviewModifier<Extension>(height: barHeight))
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if #available(iOS 26.0, *) {
             // Automatic scroll edge effects can cover the entire short bar in a
             // keyboard extension, blurring candidates and unpinned tab labels.
